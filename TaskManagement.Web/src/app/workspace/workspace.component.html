@@ -1,0 +1,29 @@
+<a class="skip-link" href="#workspace-main">Skip to content</a>
+<div class="workspace" appMotionScene>
+  <aside class="workspace-nav">
+    <a class="brand-lockup" routerLink="/overview">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>Ammar Abusafieh<small>Task workspace</small></span>
+    </a>
+    <nav class="workspace-links" aria-label="Workspace">
+      <a routerLink="/overview" routerLinkActive="nav-current" ariaCurrentWhenActive="page">
+        <span class="nav-icon icon-overview" aria-hidden="true"></span> Overview
+      </a>
+      <a routerLink="/tasks" routerLinkActive="nav-current" ariaCurrentWhenActive="page">
+        <span class="nav-icon icon-tasks" aria-hidden="true"></span> My tasks
+      </a>
+    </nav>
+    <div class="account">
+      <span class="account-avatar" aria-hidden="true">{{ session.current()?.username?.slice(0, 1)?.toUpperCase() }}</span>
+      <span class="account-text">
+        <strong>{{ session.current()?.username }}</strong>
+        <small>{{ session.current()?.email }}</small>
+      </span>
+      <button type="button" class="sign-out" (click)="signOut()">Sign out</button>
+    </div>
+  </aside>
+
+  <main id="workspace-main" class="workspace-main" tabindex="-1">
+    <router-outlet />
+  </main>
+</div>

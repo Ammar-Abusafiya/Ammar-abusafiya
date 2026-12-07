@@ -1,0 +1,136 @@
+<div class="page-content">
+    <header class="workspace-heading">
+      <h1>My tasks</h1>
+      <button type="button" class="btn btn-primary add-task" (click)="openNew()" [disabled]="opening()">
+        <span aria-hidden="true">+</span> New task
+      </button>
+    </header>
+
+    <section class="task-panel" aria-label="Task list" [attr.aria-busy]="loading()">
+      <div class="task-toolbar">
+        <div class="status-tabs" role="group" aria-label="Filter by status">
+          <button type="button" [attr.aria-pressed]="status() === null" (click)="filter(null)">All tasks</button>
+          @for (item of statuses; track item.id) {
+            <button type="button" [attr.aria-pressed]="status() === item.id" (click)="filter(item.id)">{{ item.label }}</button>
+          }
+        </div>
+        <div class="task-search">
+          <label class="visually-hidden" for="task-search">Search by title</label>
+          <input type="search" class="form-control" id="task-search" placeholder="Search by title" maxlength="200" [formControl]="search">
+        </div>
+      </div>
+
+      @if (listError()) {
+        <div class="panel-notice error-notice" role="alert">
+          {{ listError() }} <button type="button" class="btn btn-sm btn-outline-secondary" (click)="refresh()">Retry</button>
+        </div>
+      }
+      @if (feedback()) { <p class="panel-notice success-notice" role="status">{{ feedback() }}</p> }
+
+      <div class="table-responsive">
+        <table class="task-table">
+          <thead>
+            <tr><th scope="col">Task</th><th scope="col">Status</th><th scope="col">Start</th><th scope="col">Due</th><th scope="col">Actions</th></tr>
+          </thead>
+          <tbody>
+            @for (task of pageRows(); track task.id) {
+              <tr>
+                <th scope="row">
+                  <button type="button" class="task-name" [disabled]="opening()" (click)="openExisting(task.id)">{{ task.title }}</button>
+                  @if (task.description) { <span class="task-description">{{ task.description }}</span> }
+                </th>
+                <td><span class="status-chip" [attr.data-tone]="statusInfo(task.statusId)?.tone">{{ statusInfo(task.statusId)?.label ?? 'Unknown' }}</span></td>
+                <td class="task-date" data-label="Start"><time [attr.datetime]="task.fromDate">{{ task.fromDate | date:'MMM d, y' }}</time></td>
+                <td class="task-date" data-label="Due"><time [attr.datetime]="task.toDate">{{ task.toDate | date:'MMM d, y' }}</time></td>
+                <td>
+                  <div class="row-actions">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="opening()"
+                            [attr.aria-label]="'Edit ' + task.title" (click)="openExisting(task.id)">Edit</button>
+                    <button type="button" class="btn btn-sm row-delete"
+                            [disabled]="opening()"
+                            [attr.aria-label]="'Delete ' + task.title" (click)="confirmDelete(task)">Delete</button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="empty-cell">
+                @if (loading()) {
+                  <p role="status">Loading tasks…</p>
+                } @else if (!listError() && (search.value || status() !== null)) {
+                  <strong>No matching tasks</strong>
+                  <p>Try a different title or status.</p>
+                  <button type="button" class="btn btn-outline-secondary btn-sm" (click)="clearFilters()">Clear filters</button>
+                } @else if (!listError()) {
+                  <strong>No tasks yet</strong>
+                  <p>Use New task to get started.</p>
+                }
+              </td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="task-footer">
+        <span>{{ tasks().length }} {{ tasks().length === 1 ? 'task' : 'tasks' }}</span>
+        @if (pageCount() > 1) {
+          <nav class="paging" aria-label="Task pages">
+            <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="page() === 1" (click)="page.update(previous)">Previous</button>
+            <span>Page {{ page() }} of {{ pageCount() }}</span>
+            <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="page() === pageCount()" (click)="page.update(next)">Next</button>
+          </nav>
+        }
+      </footer>
+    </section>
+</div>
+
+<dialog #editDialog class="task-dialog" aria-labelledby="edit-heading" (cancel)="saving() && $event.preventDefault()">
+  <form [formGroup]="editor" (ngSubmit)="save()" novalidate>
+    <div class="dialog-heading"><h2 id="edit-heading">{{ editingId() === null ? 'New task' : 'Edit task' }}</h2></div>
+    <div class="dialog-content">
+      <div class="mb-3">
+        <label for="title" class="form-label">Title</label>
+        <input id="title" class="form-control" formControlName="title" maxlength="200" required autofocus>
+        @if (editor.controls.title.touched && editor.controls.title.invalid) { <p class="field-error">Enter a task title.</p> }
+      </div>
+      <div class="mb-3">
+        <label for="description" class="form-label">Description <span class="optional-label">(optional)</span></label>
+        <textarea id="description" class="form-control" formControlName="description" maxlength="4000" rows="3"></textarea>
+      </div>
+      <div class="date-fields mb-3">
+        <div>
+          <label for="fromDate" class="form-label">Start date</label>
+          <input id="fromDate" class="form-control" type="datetime-local" step="1" formControlName="fromDate" required>
+          @if (editor.controls.fromDate.touched && editor.controls.fromDate.invalid) { <p class="field-error">Enter a start date.</p> }
+        </div>
+        <div>
+          <label for="toDate" class="form-label">Due date</label>
+          <input id="toDate" class="form-control" type="datetime-local" step="1" formControlName="toDate" required>
+          @if (editor.controls.toDate.touched && editor.controls.toDate.invalid) { <p class="field-error">Enter a due date.</p> }
+        </div>
+      </div>
+      <label for="status" class="form-label">Status</label>
+      <select id="status" class="form-select" formControlName="statusId">
+        @for (item of statuses; track item.id) { <option [ngValue]="item.id">{{ item.label }}</option> }
+      </select>
+      @if (editError()) { <p class="error-notice mt-3 mb-0" role="alert">{{ editError() }}</p> }
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-outline-secondary" [disabled]="saving()" (click)="editDialog.close()">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save task' }}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #deleteDialog class="task-dialog delete-dialog" aria-labelledby="delete-heading" (cancel)="deletePending() && $event.preventDefault()">
+  <div class="dialog-heading"><h2 id="delete-heading">Delete task?</h2></div>
+  <div class="dialog-content">
+    <p class="mb-0">Delete <strong>{{ deleting()?.title }}</strong> permanently?</p>
+    @if (deleteError()) { <p class="error-notice mt-3 mb-0" role="alert">{{ deleteError() }}</p> }
+  </div>
+  <div class="dialog-actions">
+    <button type="button" class="btn btn-outline-secondary" [disabled]="deletePending()" (click)="deleteDialog.close()" autofocus>Cancel</button>
+    <button type="button" class="btn btn-danger" [disabled]="deletePending()" (click)="deleteTask()">
+      {{ deletePending() ? 'Deleting…' : 'Delete task' }}
+    </button>
+  </div>
+</dialog>

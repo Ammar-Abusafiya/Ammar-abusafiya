@@ -1,0 +1,50 @@
+<main class="auth-layout" appMotionScene>
+  <aside class="auth-brand" aria-label="Ammar Abusafieh">
+    <div class="auth-art depth-art" aria-hidden="true"></div>
+    <div class="auth-light depth-light" aria-hidden="true"></div>
+    <div class="brand-lockup"><span class="brand-mark" aria-hidden="true"></span><span>Ammar Abusafieh<small>Task workspace</small></span></div>
+    <div class="auth-brand-content">
+      <h2>Your personal workspace</h2>
+      <p>Tasks you create are visible to your account.</p>
+    </div>
+  </aside>
+  <section class="auth-main" aria-labelledby="auth-title">
+    <div class="auth-content">
+      <h1 id="auth-title">{{ signup ? 'Create an account' : 'Sign in' }}</h1>
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        @if (signup) {
+          <div class="mb-3">
+            <label class="form-label" for="username">Username</label>
+            <input class="form-control" id="username" formControlName="username" autocomplete="username" maxlength="100" required>
+            @if (form.controls.username.touched && form.controls.username.invalid) {
+              <p class="field-error">Enter a username.</p>
+            }
+          </div>
+        }
+        <div class="mb-3">
+          <label class="form-label" for="email">Email address</label>
+          <input class="form-control" id="email" type="email" formControlName="email" autocomplete="email" maxlength="254" required>
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <p class="field-error">Enter a valid email address.</p>
+          }
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="password">Password</label>
+          <input class="form-control" id="password" type="password" formControlName="password"
+                 [autocomplete]="signup ? 'new-password' : 'current-password'" maxlength="128" required>
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <p class="field-error">{{ signup ? 'Use at least 8 characters.' : 'Enter your password.' }}</p>
+          }
+        </div>
+        @if (error()) { <div class="error-notice" role="alert">{{ error() }}</div> }
+        <button class="btn btn-primary w-100 mt-2" type="submit" [disabled]="pending()">
+          {{ pending() ? 'Please wait…' : signup ? 'Create account' : 'Sign in' }}
+        </button>
+      </form>
+      <p class="auth-switch">
+        {{ signup ? 'Already have an account?' : 'New here?' }}
+        <a [routerLink]="signup ? '/login' : '/signup'">{{ signup ? 'Sign in' : 'Create an account' }}</a>
+      </p>
+    </div>
+  </section>
+</main>

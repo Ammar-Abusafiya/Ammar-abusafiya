@@ -1,0 +1,75 @@
+<div class="page-content">
+  <header class="workspace-heading"><h1>Overview</h1></header>
+
+  <section class="overview-hero" aria-label="Your workload">
+    <div class="hero-art depth-art" aria-hidden="true"></div>
+    <div class="hero-light depth-light" aria-hidden="true"></div>
+    <div class="scene-ornament" aria-hidden="true">
+      <div class="scene-cube">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+    <div class="overview-hero-copy">
+      @if (loading() || error()) {
+        <h2>Your workload</h2>
+      } @else {
+        <h2>{{ openCount() }} {{ openCount() === 1 ? 'open task' : 'open tasks' }}</h2>
+        <p>{{ tasks().length }} {{ tasks().length === 1 ? 'task' : 'tasks' }} in your workspace</p>
+      }
+      <a class="btn hero-action" routerLink="/tasks">Manage tasks <span aria-hidden="true">↗</span></a>
+    </div>
+  </section>
+
+  @if (error()) {
+    <div class="error-notice overview-message" role="alert">
+      {{ error() }} <button type="button" class="btn btn-outline-secondary btn-sm" (click)="load()">Retry</button>
+    </div>
+  } @else if (loading()) {
+    <p class="overview-message" role="status">Loading your overview…</p>
+  } @else {
+    <div class="overview-grid">
+      <section class="overview-panel" aria-labelledby="breakdown-title">
+        <header class="overview-panel-heading"><h2 id="breakdown-title">Task breakdown</h2></header>
+        <div class="breakdown-track" aria-hidden="true">
+          @for (item of breakdown(); track item.id) {
+            @if (item.count > 0) {
+              <span [attr.data-tone]="item.tone" [style.flex-grow]="item.count"></span>
+            }
+          }
+        </div>
+        <ul class="breakdown-list">
+          @for (item of breakdown(); track item.id) {
+            <li>
+              <a routerLink="/tasks" [queryParams]="{ status: item.id }">
+                <span class="status-dot" [attr.data-tone]="item.tone" aria-hidden="true"></span>
+                {{ item.label }} <strong>{{ item.count }}</strong>
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="overview-panel" aria-labelledby="recent-title">
+        <header class="overview-panel-heading">
+          <h2 id="recent-title">Recent tasks</h2>
+          <a routerLink="/tasks">View all <span aria-hidden="true">↗</span></a>
+        </header>
+        <ul class="recent-list">
+          @for (task of recent(); track task.id) {
+            <li>
+              <span class="recent-task-name">
+                <strong>{{ task.title }}</strong>
+                <small>Due {{ task.toDate | date:'MMM d, y' }}</small>
+              </span>
+              <span class="status-chip" [attr.data-tone]="statusInfo(task.statusId)?.tone">
+                {{ statusInfo(task.statusId)?.label ?? 'Unknown' }}
+              </span>
+            </li>
+          } @empty {
+            <li class="recent-empty">No recent tasks. <a routerLink="/tasks">Open your task list</a></li>
+          }
+        </ul>
+      </section>
+    </div>
+  }
+</div>
